@@ -30,7 +30,13 @@ function render() {
       `[${READY_MARKER}]`,
       '',
       ...(process.env.ORCA_E2E_ENV_PROBE === '1'
-        ? [process.env.ORCA_E2E_ROW_VALUE === 'fixture = value' ? 'ENV_FIXTURE_MATCH' : process.env.ORCA_E2E_ROW_VALUE === undefined ? 'ENV_FIXTURE_ABSENT' : 'ENV_FIXTURE_UNEXPECTED']
+        ? [
+            process.env.ORCA_E2E_ROW_VALUE === 'fixture = value'
+              ? 'ENV_FIXTURE_MATCH'
+              : process.env.ORCA_E2E_ROW_VALUE === undefined
+                ? 'ENV_FIXTURE_ABSENT'
+                : 'ENV_FIXTURE_UNEXPECTED'
+          ]
         : []),
       ...renderedComposer,
       '',
