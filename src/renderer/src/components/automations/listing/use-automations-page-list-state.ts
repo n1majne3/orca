@@ -20,10 +20,11 @@ import {
 } from '../../../../../shared/execution-host/execution-host'
 import { buildExternalAutomationListEntries } from '../external/external-automation-list-entries'
 import { externalAutomationScopeEntries } from '../external/external-automation-scope-gating'
-import { externalAutomationUncheckedNotice } from '../external/external-automation-unchecked-hosts'
+import { externalAutomationUncheckedSummary } from '../external/external-automation-unchecked-hosts'
 import { buildAutomationListViewItems, sortAutomationListViewItems } from './automation-list-view'
+import { usePausedBots } from '@/lib/bot-catalog'
 import { useIntlLocale } from '@/i18n/use-translate'
-import { automationListBotHost } from './automation-list-bot-host'
+import { automationListBotHost, withPausedBots } from './automation-list-bot-host'
 import { unscopedAutomationListRows } from './automation-list-row-identity'
 import { useAutomationHostCatalog } from '../hosts/use-automation-host-catalog'
 import { useAutomationListSearch } from './use-automation-list-search'
@@ -80,7 +81,12 @@ export function useAutomationsPageListState({
     scopeEntries: externalScopeEntries
   })
   const unscopedRows = useMemo(() => unscopedAutomationListRows(automations), [automations])
-  const visibleRows = hostCatalog.rows.answered ? hostCatalog.rows.rows : unscopedRows
+  const listedRows = hostCatalog.rows.answered ? hostCatalog.rows.rows : unscopedRows
+  const pausedBots = usePausedBots()
+  const visibleRows = useMemo(
+    () => withPausedBots(listedRows, pausedBots, hostCatalog.desktopAliasEnvironmentId),
+    [hostCatalog.desktopAliasEnvironmentId, listedRows, pausedBots]
+  )
   const capturedAutomationOwners = hostCatalog.rows.capturedOwners
   const botHostId = listFilter.bot?.hostId ?? null
   const botHost = useMemo(
@@ -206,8 +212,8 @@ export function useAutomationsPageListState({
       }),
     [runTargetFor, selectedAutomationRuns, workspaceNameCacheRef]
   )
-  const externalManagersUncheckedNotice = useMemo(
-    () => externalAutomationUncheckedNotice(scopedExternal.failures, hostCatalog.entries),
+  const externalManagersUnchecked = useMemo(
+    () => externalAutomationUncheckedSummary(scopedExternal.failures, hostCatalog.entries),
     [hostCatalog.entries, scopedExternal.failures]
   )
   // Pass locale into the sort memo because collation can change without row writes.
@@ -233,7 +239,7 @@ export function useAutomationsPageListState({
     visibleRows,
     capturedAutomationOwners,
     externalAutomationEntries,
-    externalManagersUncheckedNotice,
+    externalManagersUnchecked,
     selectedExternal,
     selectedRow,
     selected,

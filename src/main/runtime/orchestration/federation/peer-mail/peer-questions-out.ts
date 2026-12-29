@@ -102,9 +102,14 @@ export function tellUnpairedPeerQuestions(
   for (const row of waiting) {
     const id = String(row.message_id)
     const threadKey = typeof row.thread_id === 'string' ? row.thread_id : id
-    const conversation = db.getPeerMailConversation(String(row.conversation_id))
+    const conversation = db.peerMail.getPeerMailConversation(String(row.conversation_id))
     const handle = conversation ? peerMailLocalRecipient(runtime, conversation) : String(row.asker)
-    const recipient = resolveBareOrchestrationRecipient({ runtime, db, handle })
+    const recipient = resolveBareOrchestrationRecipient({
+      runtime,
+      db,
+      handle,
+      noSenderToRefuse: true
+    })
     const told = runLifecycleWriteTransaction(db.db, 'peer_question_unpaired', () => {
       const settled = db.db
         .prepare(
@@ -114,7 +119,7 @@ export function tellUnpairedPeerQuestions(
       if (settled === 0) {
         return null
       }
-      return db.insertMessage({
+      return db.messages.insertMessage({
         from: serverName,
         to: recipient.ok ? recipient.to : handle,
         subject: 'Re: Question',
@@ -127,12 +132,12 @@ export function tellUnpairedPeerQuestions(
     })
     if (told) {
       anyTold = true
-      runtime.notifyMessageArrived(told.to_handle, told.type)
+      runtime.parts.mail.notifyMessageArrived(told.to_handle, told.type)
     }
   }
   if (anyTold) {
     // The asking chats' cards settle too, on a host with nothing else to announce it.
-    runtime.notifyPeerMailReturned()
+    runtime.parts.mail.notifyPeerMailReturned()
   }
 }
 
